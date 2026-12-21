@@ -359,6 +359,23 @@ export class BotEngine {
   }
 
   /**
+   * Abandonne tout fondu en cours (etat, forme, expression, regard) et recale
+   * l'origine de l'etat courant a `tCur` afin qu'un rendu fige (`frozenAt`)
+   * affiche directement la cible sans rester bloque sur un etat precedent.
+   */
+  settle(tCur = 0) {
+    this.prev = null
+    this.departFige = null
+    this.tCur = tCur
+    this.tPrev = tCur
+    this.blinkAt = -10
+    this.shapePrev = null
+    this.exprPrev = null
+    this.lookPrev = this.look
+    this.lookAt = -10
+  }
+
+  /**
    * Origine du fondu en cours : la pose figee s'il y en a une, sinon l'etat quitte evalue
    * a son propre temps ecoule — donc encore en train de s'animer, ce qui est voulu.
    */

@@ -45,10 +45,10 @@ export interface BloubBotHandle {
 }
 
 export interface BloubBotProps {
-  size?: number
+  size?: number | string
   /** shape id from the customiser catalogue (`SHAPES`) */
   shape?: ShapeId | (string & {})
-  /** color id from the customiser catalogue (`COLORS`) */
+  /** color id from the customiser catalogue (`COLORS`) or any CSS color */
   color?: ColorId | (string & {})
   /** rest-expression id from the customiser catalogue (`EXPRESSIONS`) */
   expression?: ExpressionId | (string & {})
@@ -92,11 +92,20 @@ export interface BloubBotProps {
 }
 
 const SCRIPT_MORPH = 1 / 60
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 /** Render frame layers -> SVG element props for a single dot/particle. */
 function dotAttrs(dot: BotFrame['dots'][number], paper: string, ink: string) {
-  const fill =
-    dot.color ?? (dot.depth === undefined ? ink : mixHex(paper, ink, dot.depth))
+  let fill: string
+  if (dot.color) {
+    fill = dot.color
+  } else if (dot.depth === undefined) {
+    fill = ink
+  } else if (HEX_COLOR.test(paper) && HEX_COLOR.test(ink)) {
+    fill = mixHex(paper, ink, dot.depth)
+  } else {
+    fill = `color-mix(in srgb, ${paper}, ${ink} ${dot.depth * 100}%)`
+  }
   if (dot.d) {
     return {
       fill,
@@ -155,7 +164,7 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
   const cycleProp = props.cycle ?? defaultCycleRef.current
 
   const shapeRadii = SHAPE_BY_ID.get(shape)?.radii ?? null
-  const ink = COLOR_BY_ID.get(color)?.hex ?? '#0a0a0c'
+  const ink = COLOR_BY_ID.get(color)?.hex ?? color
   const exprObj = EXPRESSION_BY_ID.get(expression) ?? null
 
   const blockRef = useRef(props.block ?? props.defaultBlock ?? 0)
@@ -271,6 +280,10 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
     if (!aimingRef.current) return
     engine.setLook(null, clockRef.current, TURN_TIME)
     aimingRef.current = false
+    if (propsRef.current.frozenAt !== undefined) {
+      engine.settle(0)
+      setFrame(engine.sample(propsRef.current.frozenAt))
+    }
   }
 
   const aim = () => {
@@ -303,6 +316,7 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
 
   const redrawFrozen = () => {
     if (propsRef.current.frozenAt === undefined) return
+    engine.settle(0)
     setFrame(engine.sample(propsRef.current.frozenAt))
   }
 
@@ -341,6 +355,7 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
   // Mount: start the render loop (unless this is a frozen, static frame).
   useEffect(() => {
     if (isFrozen) return
+    clockRef.current = 0
     lastRef.current = 0
     if (!isDirectStateMode(propsRef.current, playingRef.current)) {
       applyInternal(blockRef.current, elapsedRef.current)
@@ -453,8 +468,10 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
       width={size}
       height={size}
       viewBox={`${-VB} ${-VB} ${VB * 2} ${VB * 2}`}
-      role="img"
-      aria-label={ariaLabel}
+      role={ariaLabel ? 'img' : undefined}
+      aria-label={ariaLabel || undefined}
+      aria-hidden={ariaLabel ? undefined : true}
+      data-bloub-shape={shape}
       className={className}
       style={style}
     >

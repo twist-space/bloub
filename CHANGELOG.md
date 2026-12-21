@@ -5,8 +5,30 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Publishable React component library (`@twist-space/react-bloub`)** in
+  `packages/react-bloub`, migrating the framework-free animation engine (`BotEngine`),
+  gaze rules, and `BloubBot` React component with SSR-safe `useId()` SVG IDs,
+  literal-union autocomplete for `shape` / `color` / `expression`, standalone `state`
+  prop support, full `.d.ts` declarations, and React component tests.
+- **Six new body shapes** in `@twist-space/react-bloub` (`carre`, `losange`,
+  `pentagone`, `fantome`, `meduse`, `pieuvre`), adapted from
+  [meowsora/bloub](https://github.com/meowsora/bloub) (MIT flat entry), expanding the
+  catalogue from 8 to 14 shapes, verified against eye-fit bounds and zero eye oscillation.
+- **React playground (`@twist-space/playground`)** in `packages/playground` (Vite dev
+  port `5180`) using Jotai for fine-grained shared state and `i18next` / `react-i18next`
+  with Simplified Chinese (`zh`) as the default language alongside English and French.
+
 ### Fixed
 
+- **Jellyfish (`meduse`) silhouette had protruding shoulder corners** where the body
+  rectangle met the semi-elliptical bell at `y = 0` instead of the bell's vertical
+  tangent at `y = 0.18`. Merged the bell and vertical flanks (`rx = 0.89`) for a
+  continuous C¹ transition into the outer hem lobes.
+- **Octopus (`pieuvre`) neck pinched into a sharp concave kink** between the round head
+  and the outer tentacles due to a single-step radial jump. Added symmetric tangent
+  concave fillets (`rf = 0.28`) bridging the head smoothly into the outer tentacles.
 - **The Settings and Animations views were unusable below 64rem.** Everything stacks
   there, but three pieces were still placed as if the three-column desktop grid were
   around them. Measured at 375 × 812: the navigation rail floated over the middle of the
@@ -23,9 +45,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Converted the repository to a `pnpm` workspace monorepo** (`packages/react-bloub`
+  and `packages/playground`) with unified `kebab-case` (`xxx-xxx`) file naming across
+  all packages and components.
 - Below 64rem the navigation rail is a horizontal bar at the top rather than a floating
   column on the left, and the wordmark sits in the flow at the foot of the page,
   centred and cropped at the baseline. Above 64rem nothing moves.
+
+### Removed
+
+- **Vue 3 application code, configs, and dependencies** (`src/`, `public/`, root
+  `index.html`, `vite.config.ts`, `vitest.config.ts`, `tsconfig.json`, `vue`,
+  `@vitejs/plugin-vue`, `vue-tsc`).
 
 ## [0.1.1] — 2026-08-17
 
@@ -90,5 +121,5 @@ fixed, and the measurement is in the commit that fixes it.
 - `StateDef.hint`: 15 hardcoded French strings nothing read, inside a type meant to
   become public.
 
-[unreleased]: https://github.com/jeremy-prt/bloub/compare/v0.1.1...HEAD
+[unreleased]: https://github.com/twist-space/bloub/compare/v0.1.1...HEAD
 [0.1.1]: https://github.com/jeremy-prt/bloub/releases/tag/v0.1.1

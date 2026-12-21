@@ -1,0 +1,30 @@
+{
+  "name": "@twist-space/playground",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "React playground for @twist-space/react-bloub: customiser, animation timeline editor, export and settings.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@twist-space/react-bloub": "workspace:*",
+    "i18next": "^24.2.3",
+    "jotai": "^2.12.0",
+    "mediabunny": "^1.54.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-i18next": "^15.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vite": "^6.0.0"
+  }
+}

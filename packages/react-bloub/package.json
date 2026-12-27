@@ -1,6 +1,6 @@
 {
   "name": "@twist-space/react-bloub",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": false,
   "type": "module",
   "description": "SVG recreation of the x.ai bot avatar as a React component. One filled shape morphing through 14 states, measured off the reference video frame by frame.",

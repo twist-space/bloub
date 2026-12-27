@@ -5,8 +5,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-27
+
 ### Added
 
+- **Optional `eyeColor` prop on `BloubBot`** (defaulting to `paper`) so consumers can style eye fills independently from the `paper` background color used for `burst` particle depth haze.
+- **Custom CSS color / variable support, string `size` values, and decorative accessibility (`ariaLabel=""`)** in `@twist-space/react-bloub`, along with `BotEngine.settle()` so frozen renders settle immediately when returning from live playback.
 - **Publishable React component library (`@twist-space/react-bloub`)** in
   `packages/react-bloub`, migrating the framework-free animation engine (`BotEngine`),
   gaze rules, and `BloubBot` React component with SSR-safe `useId()` SVG IDs,
@@ -22,6 +26,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Body silhouette showed a dark/colored anti-aliasing fringe whenever `paper` differed from the page background** (for example black eyes over a light surface). `BloubBot` now paints the body once as a single solid `<path data-bloub-body>` and clips the eyes on top with `<clipPath>`, eliminating double-outline edge bleed and offscreen `<mask>` rasterization on rest states. In `notify`, a full-viewport `<mask>` punches out only the circular notch so the cutout stays transparent instead of filling with `paper`. Animated SVG export (`capture.ts`, `anime.ts`) was updated to target `[data-bloub-eyes]` with `<mask>` fallback.
 - **Jellyfish (`meduse`) silhouette had protruding shoulder corners** where the body
   rectangle met the semi-elliptical bell at `y = 0` instead of the bell's vertical
   tangent at `y = 0.18`. Merged the bell and vertical flanks (`rx = 0.89`) for a
@@ -121,5 +126,6 @@ fixed, and the measurement is in the commit that fixes it.
 - `StateDef.hint`: 15 hardcoded French strings nothing read, inside a type meant to
   become public.
 
-[unreleased]: https://github.com/twist-space/bloub/compare/v0.1.1...HEAD
+[unreleased]: https://github.com/twist-space/bloub/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/twist-space/bloub/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/jeremy-prt/bloub/releases/tag/v0.1.1

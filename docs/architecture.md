@@ -66,16 +66,16 @@ picks only replaces the body on states flagged `baseBody`: `idle`, `wink`,
 `wide`, `notify` and `swirl`. Everywhere else the silhouette *is* the animation
 and must not be overwritten.
 
-## The eyes are holes in a `<mask>`
+## The eyes are clipped to the body silhouette
 
-Not white shapes laid on top. That is what makes them clip themselves against the
-silhouette when they slide towards the edge, with no cropping code. The
-notification pastille's notch uses the same mask.
-
-Because a hole shows whatever is drawn behind it, and the back half of the rings
-and the burst particles *are* drawn behind the body to be occluded by it, the body
-is backed by an opaque path in the page's `paper` colour. Without it, a ring
-passing behind the ball reappears inside the eyes.
+The body is painted once as a single solid `<path>`, which naturally occludes the
+back half of the rings and the burst particles drawn behind it, without stacking
+a duplicate `paper`-filled backing path underneath (stacking two identical paths
+bleeds `paper` through every anti-aliased edge pixel whenever `paper` differs
+from the page background). The eyes sit on top inside a `<clipPath>` carrying
+the same silhouette, so they still clip themselves at the edge with no cropping
+code. When the notification pastille's notch is present, a full-viewport `<mask>`
+punches only that circle out so the body's outer contour stays single-path.
 
 ## Anything sitting "on" the body must follow its real radius
 

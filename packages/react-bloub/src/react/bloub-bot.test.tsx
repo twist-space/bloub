@@ -40,11 +40,16 @@ describe('BloubBot React component', () => {
     expect(svg!.getAttribute('height')).toBe('160')
     expect(svg!.getAttribute('role')).toBe('img')
 
-    const mask = svg!.querySelector('mask')
-    expect(mask).not.toBeNull()
-    expect(mask!.querySelectorAll('path').length).toBe(3)
-    const fillRect = svg!.querySelector('rect')
-    expect(fillRect?.getAttribute('fill')).toBe('#3b93f0')
+    const body = svg!.querySelector('path[data-bloub-body]')
+    expect(body).not.toBeNull()
+    expect(body!.getAttribute('fill')).toBe('#3b93f0')
+
+    const clipPath = svg!.querySelector('clipPath path')
+    expect(clipPath?.getAttribute('d')).toBe(body!.getAttribute('d'))
+
+    const eyes = svg!.querySelectorAll('[data-bloub-eyes] path')
+    expect(eyes.length).toBe(2)
+    expect(svg!.querySelector('mask')).toBeNull()
   })
 
   it('exposes imperative handle methods (svg, sample, rendAt)', () => {
@@ -60,7 +65,7 @@ describe('BloubBot React component', () => {
     expect(afterSample).not.toBe(before)
 
     ref.current!.rendAt(3.5)
-    expect(ref.current!.svg!.querySelector('mask')).not.toBeNull()
+    expect(ref.current!.svg!.querySelector('path[data-bloub-body]')).not.toBeNull()
   })
 
   it('keeps a standalone state prop without resetting it to idle on mount', () => {
@@ -93,8 +98,58 @@ describe('BloubBot React component', () => {
     expect(svg.getAttribute('role')).toBeNull()
     expect(svg.getAttribute('aria-label')).toBeNull()
     expect(svg.getAttribute('aria-hidden')).toBe('true')
-    expect(svg.querySelector('rect')?.getAttribute('fill')).toBe('var(--accent-swatch)')
+    expect(svg.querySelector('path[data-bloub-body]')?.getAttribute('fill')).toBe('var(--accent-swatch)')
     expect(svg.innerHTML).toContain('color-mix(in srgb, var(--accent-fg), var(--accent-swatch) ')
+  })
+
+  it('draws a single body silhouette without a duplicate backing path and separates eyeColor from paper', () => {
+    const container = mount(
+      <BloubBot
+        state="idle"
+        shape="goutte"
+        color="#13b7a2"
+        paper="#fcfcfc"
+        eyeColor="#000000"
+        size={112}
+        frozenAt={1}
+      />
+    )
+    const svg = container.querySelector('svg')!
+    const body = svg.querySelector('path[data-bloub-body]')!
+    const bodyD = body.getAttribute('d')
+    expect(body.getAttribute('fill')).toBe('#13b7a2')
+
+    // Only one painted body path exists outside <defs>; no paper-filled backing path underneath it.
+    const paintedBodyPaths = Array.from(svg.querySelectorAll('path')).filter(
+      (node) => !node.closest('defs') && node.getAttribute('d') === bodyD
+    )
+    expect(paintedBodyPaths).toHaveLength(1)
+
+    const eyes = Array.from(svg.querySelectorAll('[data-bloub-eyes] path'))
+    expect(eyes).toHaveLength(2)
+    for (const eye of eyes) {
+      expect(eye.getAttribute('fill')).toBe('#000000')
+    }
+
+    // Notify state masks only the circular notch over a full-viewport white rect.
+    const notifyHost = document.createElement('div')
+    document.body.appendChild(notifyHost)
+    const notifyRoot = createRoot(notifyHost)
+    try {
+      flushSync(() =>
+        notifyRoot.render(
+          <BloubBot state="notify" shape="cercle" color="#13b7a2" eyeColor="#000000" size={64} frozenAt={0.9} />
+        )
+      )
+      const mask = notifyHost.querySelector('mask')
+      expect(mask).not.toBeNull()
+      expect(mask!.querySelector('rect')?.getAttribute('fill')).toBe('#fff')
+      expect(mask!.querySelector('circle')?.getAttribute('fill')).toBe('#000')
+      expect(mask!.querySelector('path')).toBeNull()
+    } finally {
+      flushSync(() => notifyRoot.unmount())
+      notifyHost.remove()
+    }
   })
 
   it('settles cleanly back to the target state and expression when returning to frozenAt after live playback', () => {
@@ -118,8 +173,8 @@ describe('BloubBot React component', () => {
           <BloubBot state="idle" shape="fantome" expression="neutre" size={42} frozenAt={1} />
         )
       )
-      const baselineMaskPaths = Array.from(baselineHost.querySelectorAll('mask path')).map((p) =>
-        p.getAttribute('transform')
+      const baselineEyePaths = Array.from(baselineHost.querySelectorAll('[data-bloub-eyes] path')).map(
+        (p) => p.getAttribute('transform')
       )
       act(() => baselineRoot.unmount())
       baselineHost.remove()
@@ -147,10 +202,10 @@ describe('BloubBot React component', () => {
           <BloubBot state="idle" shape="fantome" expression="neutre" size={42} frozenAt={1} />
         )
       )
-      const restoredMaskPaths = Array.from(container.querySelectorAll('mask path')).map((p) =>
-        p.getAttribute('transform')
+      const restoredEyePaths = Array.from(container.querySelectorAll('[data-bloub-eyes] path')).map(
+        (p) => p.getAttribute('transform')
       )
-      expect(restoredMaskPaths).toEqual(baselineMaskPaths)
+      expect(restoredEyePaths).toEqual(baselineEyePaths)
     } finally {
       globalThis.requestAnimationFrame = origRaf
       globalThis.cancelAnimationFrame = origCancel

@@ -35,13 +35,15 @@ const ascii = (s: string) => Array.from(s, (c) => c.charCodeAt(0))
 export function svgAnime(base: string, matrices: string[][], duree: number): string {
   if (matrices.length < 2) throw new Error('il faut au moins deux images cles')
 
-  const mask = base.match(/<mask[\s\S]*?<\/mask>/)
-  if (!mask) throw new Error('masque introuvable')
+  const bloc =
+    base.match(/<g[^>]*data-bloub-eyes[^>]*>[\s\S]*?<\/g>/) ??
+    base.match(/<mask[\s\S]*?<\/mask>/)
+  if (!bloc) throw new Error('masque introuvable')
 
-  // Les yeux sont les seules formes du masque a porter un `transform` : le corps
-  // n'en a pas. On les numerote dans l'ordre du document.
+  // Les yeux sont les seules formes du groupe a porter un `transform`. On les
+  // numerote dans l'ordre du document.
   let n = 0
-  const maskAnime = mask[0].replace(/transform="matrix\([^)]*\)"/g, () => `class="oeil${n++}"`)
+  const blocAnime = bloc[0].replace(/transform="matrix\([^)]*\)"/g, () => `class="oeil${n++}"`)
   if (n === 0) throw new Error('aucun oeil a animer')
 
   const parImage = matrices[0]!.length
@@ -72,7 +74,7 @@ export function svgAnime(base: string, matrices: string[][], duree: number): str
     regles.join('') +
     '</style>'
 
-  return base.replace(mask[0], maskAnime).replace('</svg>', `${style}</svg>`)
+  return base.replace(bloc[0], blocAnime).replace('</svg>', `${style}</svg>`)
 }
 
 /* ------------------------------------------------------------------- gif */

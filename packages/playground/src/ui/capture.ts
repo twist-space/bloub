@@ -257,7 +257,9 @@ export async function cycleVersGif(
 }
 
 function matricesDesYeux(svg: SVGSVGElement) {
-  return [...svg.querySelectorAll('mask [transform]')].map((e) => e.getAttribute('transform')!)
+  return [...svg.querySelectorAll('[data-bloub-eyes] [transform], mask [transform]')].map(
+    (e) => e.getAttribute('transform')!
+  )
 }
 
 export async function versSvgAnime(

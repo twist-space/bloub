@@ -59,7 +59,8 @@ export function ControlledPlayer(props: {
 - `shape` (`ShapeId | string`, default `'cercle'`): Body shape (`cercle`, `galet`, `squircle`, `capsule`, `triangle`, `hexagone`, `nuage`, `goutte`, `carre`, `losange`, `pentagone`, `fantome`, `meduse`, `pieuvre`).
 - `color` (`ColorId | string`, default `'encre'`): Body color from `COLORS`.
 - `expression` (`ExpressionId | string`, default `'neutre'`): Rest expression from `EXPRESSIONS`.
-- `paper` (`string`, default `'#f9f9f9'`): Background color used for eye holes and particle depth haze.
+- `paper` (`string`, default `'#f9f9f9'`): Background color used for particle depth haze and as the default eye color.
+- `eyeColor` (`string`, optional): Eye fill color; defaults to `paper`.
 - `frozenAt` (`number`): Freeze the render at an exact timestamp (seconds) with no animation loop.
 - `cycle` (`Block[]`): Sequence of timed state blocks played when `playing` is enabled.
 - `follow` (`boolean`, default `false`): Have the eyes follow the pointer on rest-face states.

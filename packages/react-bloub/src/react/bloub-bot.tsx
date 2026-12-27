@@ -52,8 +52,10 @@ export interface BloubBotProps {
   color?: ColorId | (string & {})
   /** rest-expression id from the customiser catalogue (`EXPRESSIONS`) */
   expression?: ExpressionId | (string & {})
-  /** background color, used for the particles' depth haze and the eye holes */
+  /** background color, used for the particles' depth haze and as the default eye color */
   paper?: string
+  /** eye fill color; defaults to `paper` */
+  eyeColor?: string
   /**
    * Freeze the render at this date (seconds since the state began). The engine
    * being a pure function of time, this gives a pixel-reproducible frame with
@@ -142,6 +144,7 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
     color = DEFAULT_COLOR,
     expression = DEFAULT_EXPRESSION,
     paper = '#f9f9f9',
+    eyeColor,
     frozenAt,
     follow = false,
     gaze = null,
@@ -165,6 +168,7 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
 
   const shapeRadii = SHAPE_BY_ID.get(shape)?.radii ?? null
   const ink = COLOR_BY_ID.get(color)?.hex ?? color
+  const eyeFill = eyeColor ?? paper
   const exprObj = EXPRESSION_BY_ID.get(expression) ?? null
 
   const blockRef = useRef(props.block ?? props.defaultBlock ?? 0)
@@ -182,7 +186,8 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
 
   const rawId = useId()
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '')
-  const maskId = `bot-mask-${uid}`
+  const bodyClipId = `bot-clip-${uid}`
+  const notchMaskId = `bot-mask-${uid}`
 
   const svgRef = useRef<SVGSVGElement | null>(null)
 
@@ -477,17 +482,31 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
     >
       <defs>
         {/*
-          The eyes are real holes punched through the body (like on x.ai), not
-          white shapes laid on top: that's what clips them at the silhouette's
-          edge with no cropping code of our own.
+          Clip the eyes to the body silhouette rather than backing the body with
+          a duplicate `paper`-filled silhouette under a `<mask>`: drawing two
+          identical outlines on top of each other bleeds `paper` through every
+          anti-aliased edge pixel whenever `paper` differs from the page
+          background.
         */}
-        <mask id={maskId} maskUnits="userSpaceOnUse" x={-VB} y={-VB} width={VB * 2} height={VB * 2}>
-          <path d={frame.bodyPath} fill="#fff" />
-          {frame.eyes.map((eye, i) => (
-            <path key={i} d={eye.d} transform={eye.matrix} opacity={eye.alpha} fill="#000" />
-          ))}
-          {frame.notch && <circle cx={frame.notch.x} cy={frame.notch.y} r={frame.notch.r} fill="#000" />}
-        </mask>
+        {frame.eyes.length > 0 && (
+          <clipPath id={bodyClipId}>
+            <path d={frame.bodyPath} />
+          </clipPath>
+        )}
+
+        {frame.notch && (
+          <mask
+            id={notchMaskId}
+            maskUnits="userSpaceOnUse"
+            x={-VB}
+            y={-VB}
+            width={VB * 2}
+            height={VB * 2}
+          >
+            <rect x={-VB} y={-VB} width={VB * 2} height={VB * 2} fill="#fff" />
+            <circle cx={frame.notch.x} cy={frame.notch.y} r={frame.notch.r} fill="#000" />
+          </mask>
+        )}
 
         {frame.arcs.map((arc) => (
           <linearGradient
@@ -529,17 +548,21 @@ export const BloubBot = forwardRef<BloubBotHandle, BloubBotProps>(function Bloub
         </g>
       )}
 
-      <g opacity={frame.bodyAlpha}>
-        {/*
-          Opaque backing, exactly the body's shape, under the body itself. The
-          eyes are holes, so they'd otherwise show whatever is drawn behind them
-          — the back half of the rings and the burst particles, which are drawn
-          there on purpose to be occluded by the body.
-        */}
-        <path d={frame.bodyPath} fill={paper} />
-        <g mask={`url(#${maskId})`}>
-          <rect x={-VB} y={-VB} width={VB * 2} height={VB * 2} fill={ink} />
-        </g>
+      <g opacity={frame.bodyAlpha} mask={frame.notch ? `url(#${notchMaskId})` : undefined}>
+        <path d={frame.bodyPath} fill={ink} data-bloub-body="" />
+        {frame.eyes.length > 0 && (
+          <g clipPath={`url(#${bodyClipId})`} data-bloub-eyes="">
+            {frame.eyes.map((eye, i) => (
+              <path
+                key={i}
+                d={eye.d}
+                transform={eye.matrix}
+                opacity={eye.alpha}
+                fill={eyeFill}
+              />
+            ))}
+          </g>
+        )}
       </g>
 
       {!frame.dotsBehind && (
